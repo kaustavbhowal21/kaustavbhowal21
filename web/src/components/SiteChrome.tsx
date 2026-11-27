@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Search, Sparkles, Briefcase, BookOpen, ArrowUpRight, Menu, X } from "lucide-react";
+import { Search, Briefcase, BookOpen, ArrowUpRight, Menu } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
+import { GraphConstellationBackground } from "./GraphConstellationBackground";
 import { useAudience } from "./AudienceContext";
 import { profile } from "@/data/profile";
 import { vlogs } from "@/data/media";
@@ -23,11 +24,11 @@ interface SiteChromeProps {
 
 const NAV_LINKS = [
   { href: "/", label: "Overview" },
-  { href: "/cp", label: "CP & Analytics" },
+  { href: "/cp", label: "CP" },
   { href: "/work", label: "Work" },
   { href: "/writing", label: "Writing" },
-  { href: "/media", label: "Vlogs & Photos" },
-  { href: "/academics", label: "IITG B.Tech" },
+  { href: "/media", label: "Media" },
+  { href: "/academics", label: "Academics" },
   { href: "/atlas", label: "Atlas" },
 ];
 
@@ -36,13 +37,75 @@ export function SiteChrome({ children, blogs, journalsCount }: SiteChromeProps) 
   const router = useRouter();
   const { mode, toggleMode } = useAudience();
 
+  const headerRef = useRef<HTMLElement>(null);
+  const innerRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLUListElement>(null);
+  const lastWideHeaderWidthRef = useRef<number>(0);
+
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isWide, setIsWide] = useState(true);
+
+  const syncHeaderLayout = useCallback((forceMeasure = false) => {
+    const header = headerRef.current;
+    const inner = innerRef.current;
+    const menu = menuRef.current;
+    if (!header || !inner || !menu) return;
+
+    const currentWidth = header.clientWidth;
+    const currentlyWide = header.classList.contains("is-wide");
+
+    // Avoid thrashing while collapsed unless viewport grew past last wide threshold or forced
+    if (!forceMeasure && !currentlyWide && currentWidth <= lastWideHeaderWidthRef.current) {
+      return;
+    }
+
+    const wasOpen = !currentlyWide && menu.matches(":popover-open");
+    header.classList.add("is-measuring", "is-wide");
+    menu.removeAttribute("popover");
+
+    const fitsInline = inner.scrollWidth <= inner.clientWidth + 1;
+
+    if (fitsInline) {
+      lastWideHeaderWidthRef.current = currentWidth;
+      setIsWide(true);
+    } else {
+      header.classList.remove("is-wide");
+      menu.setAttribute("popover", "auto");
+      setIsWide(false);
+      if (wasOpen && typeof menu.showPopover === "function") {
+        try {
+          menu.showPopover();
+        } catch {
+          // Ignore if already visible or detached
+        }
+      }
+    }
+
+    requestAnimationFrame(() => {
+      header.classList.remove("is-measuring");
+    });
+  }, []);
+
+  useEffect(() => {
+    const header = headerRef.current;
+    const menu = menuRef.current;
+    if (!header || !menu) return;
+
+    syncHeaderLayout(true);
+
+    const ro = new ResizeObserver(() => {
+      syncHeaderLayout(false);
+    });
+    ro.observe(header);
+    ro.observe(menu);
+
+    return () => ro.disconnect();
+  }, [syncHeaderLayout]);
 
   const searchEntries = useMemo(() => {
-    const base = [
+    return [
       ...profile.projects.map((p) => ({
         title: p.title,
         subtitle: `${p.category} · ${p.badge ?? p.period}`,
@@ -86,7 +149,6 @@ export function SiteChrome({ children, blogs, journalsCount }: SiteChromeProps) 
         type: "Resume",
       },
     ];
-    return base;
   }, [blogs, journalsCount]);
 
   const filteredEntries = useMemo(() => {
@@ -146,46 +208,58 @@ export function SiteChrome({ children, blogs, journalsCount }: SiteChromeProps) 
     };
   }, []);
 
+  const closePopoverIfNarrow = () => {
+    const menu = menuRef.current;
+    if (!isWide && menu && typeof menu.hidePopover === "function") {
+      try {
+        menu.hidePopover();
+      } catch {
+        // Ignore if already hidden
+      }
+    }
+  };
+
   return (
-    <div className="min-h-screen flex flex-col">
+    <>
+      <GraphConstellationBackground />
+      <div className="relative z-10 min-h-screen flex flex-col">
       <header
-        className="no-print sticky top-0 z-40 border-b backdrop-blur-md"
+        ref={headerRef}
+        className="site-header is-wide no-print sticky top-0 z-40 border-b"
         style={{
           borderColor: "var(--folio-border)",
-          backgroundColor: "color-mix(in oklab, var(--folio-bg) 88%, transparent)",
+          backgroundColor: "var(--folio-bg)",
         }}
       >
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Link
-              href="/"
-              className="font-serif-display text-xl sm:text-2xl font-normal tracking-tight focus:outline-2 focus:outline-offset-4"
-              style={{ color: "var(--folio-text)" }}
-            >
-              Kaustav Bhowal{" "}
-              <span className="text-base sm:text-lg italic" style={{ color: "var(--folio-accent)" }}>
-                &mdash; Folio &rsquo;26
-              </span>
-            </Link>
-          </div>
+        <div ref={innerRef} className="header-inner max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <Link
+            href="/"
+            className="inline-flex items-baseline gap-2 font-serif-display text-xl sm:text-2xl font-normal tracking-tight focus-visible:outline-2 focus-visible:outline-offset-4"
+            style={{ color: "var(--folio-text)" }}
+          >
+            <span>Kaustav Bhowal</span>
+            <span className="text-xs font-mono-code" style={{ color: "var(--folio-accent)" }}>
+              &rsquo;26
+            </span>
+          </Link>
 
-          <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-1">
-            {NAV_LINKS.map((link) => {
-              const active = link.href === "/" ? pathname === "/" : pathname.startsWith(link.href);
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className="px-3 py-1.5 rounded-lg text-sm font-medium transition-colors"
-                  style={{
-                    backgroundColor: active ? "var(--folio-accent-soft)" : "transparent",
-                    color: active ? "var(--folio-accent)" : "var(--folio-muted)",
-                  }}
-                >
-                  {link.label}
-                </Link>
-              );
-            })}
+          <nav aria-label="Primary navigation" className="site-nav flex items-center">
+            <ul id="site-menu" ref={menuRef} className="site-menu">
+              {NAV_LINKS.map((link) => {
+                const active = link.href === "/" ? pathname === "/" : pathname.startsWith(link.href);
+                return (
+                  <li key={link.href}>
+                    <Link
+                      href={link.href}
+                      aria-current={active ? "page" : undefined}
+                      onClick={closePopoverIfNarrow}
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
           </nav>
 
           <div className="flex items-center gap-2">
@@ -203,12 +277,12 @@ export function SiteChrome({ children, blogs, journalsCount }: SiteChromeProps) 
               {mode === "brief" ? (
                 <>
                   <Briefcase className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Brief Mode</span>
+                  <span>Brief</span>
                 </>
               ) : (
                 <>
                   <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Story Mode</span>
+                  <span>Story</span>
                 </>
               )}
             </button>
@@ -232,63 +306,26 @@ export function SiteChrome({ children, blogs, journalsCount }: SiteChromeProps) 
 
             <button
               type="button"
-              onClick={() => setMobileMenuOpen((v) => !v)}
-              aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
-              className="lg:hidden inline-flex items-center justify-center p-1.5 rounded-lg border cursor-pointer"
+              popoverTarget="site-menu"
+              popoverTargetAction="toggle"
+              aria-controls="site-menu"
+              className="menu-button inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium cursor-pointer"
               style={{
                 backgroundColor: "var(--folio-surface)",
                 borderColor: "var(--folio-border)",
                 color: "var(--folio-text)",
               }}
             >
-              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+              <Menu className="w-4 h-4" aria-hidden="true" />
+              <span>Menu</span>
             </button>
           </div>
         </div>
-
-        {mobileMenuOpen && (
-          <div
-            className="lg:hidden border-t px-4 py-3 space-y-2"
-            style={{ borderColor: "var(--folio-border)", backgroundColor: "var(--folio-bg)" }}
-          >
-            <div className="flex flex-wrap gap-1.5">
-              {NAV_LINKS.map((link) => {
-                const active = link.href === "/" ? pathname === "/" : pathname.startsWith(link.href);
-                return (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="px-3 py-1.5 rounded-lg text-sm font-medium"
-                    style={{
-                      backgroundColor: active ? "var(--folio-accent-soft)" : "var(--folio-surface)",
-                      color: active ? "var(--folio-accent)" : "var(--folio-text)",
-                      border: "1px solid var(--folio-border)",
-                    }}
-                  >
-                    {link.label}
-                  </Link>
-                );
-              })}
-            </div>
-            <button
-              type="button"
-              onClick={toggleMode}
-              className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg border text-xs font-medium cursor-pointer"
-              style={{
-                borderColor: "var(--folio-border)",
-                backgroundColor: "var(--folio-surface)",
-                color: "var(--folio-text)",
-              }}
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Switch to {mode === "story" ? "Recruiter Brief" : "Full Story Mode"}</span>
-            </button>
-          </div>
-        )}
       </header>
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 md:py-10">{children}</main>
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10">
+        {children}
+      </main>
 
       <footer
         className="no-print border-t mt-12"
@@ -297,7 +334,7 @@ export function SiteChrome({ children, blogs, journalsCount }: SiteChromeProps) 
           backgroundColor: "var(--folio-surface-alt)",
         }}
       >
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="space-y-1">
             <div className="font-serif-display text-lg" style={{ color: "var(--folio-text)" }}>
               Kaustav Bhowal
@@ -461,5 +498,6 @@ export function SiteChrome({ children, blogs, journalsCount }: SiteChromeProps) 
         </div>
       </dialog>
     </div>
+    </>
   );
 }

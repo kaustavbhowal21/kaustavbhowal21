@@ -20,4 +20,4 @@ Open `http://localhost:3000`.
 - **IIT Guwahati Courses & Transcript:** Edit `src/data/academics.ts`.
 - **Profile, Projects & Achievements:** Edit `src/data/profile.ts` (updates Home, Work, Academics, and `/resume` simultaneously).
 - **LinkedIn Bio & Embedded Posts:** Update `src/data/linkedin.ts` with your exact LinkedIn "About" bio and any official LinkedIn post embed URLs (`... -> Embed this post`) to pin posts inline on `/writing`.
-- **Competitive Programming (`/cp`) & Live APIs:** Update your "Recent Update" banner, LeetCode handle (`leetcodeHandle`), or contest highlights in `src/data/cp.ts`. Codeforces stats (`kaustavbhowal`) and LeetCode counts update dynamically on request via `GET /api/cp`.
+- **Competitive Programming (`/cp`) & Live APIs:** Update your "Recent Update" banner, Codeforces/LeetCode handles, or contest highlights in `src/data/cp.ts`. Your live Codeforces (`kaustavbhowal`) and LeetCode (`kaustav_bhowal`) stats update dynamically on request via `GET /api/cp`.

@@ -53,17 +53,17 @@ export function HomeBentoClient({ cf, gh, chess, blogs }: HomeBentoClientProps) 
   const highlightedCourses = academics.courses.slice(0, 6);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
       {/* Row 1: Editorial Hero + Currently Working On */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <motion.section
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35 }}
           className="folio-card rounded-2xl p-6 sm:p-8 lg:col-span-8 flex flex-col justify-between gap-6"
         >
-          <div className="flex flex-col sm:flex-row items-start justify-between gap-6">
-            <div className="space-y-3.5">
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div
                 className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono-code"
                 style={{ backgroundColor: "var(--folio-accent-soft)", color: "var(--folio-accent)" }}
@@ -72,29 +72,23 @@ export function HomeBentoClient({ cf, gh, chess, blogs }: HomeBentoClientProps) 
                 <span>{isBrief ? "Executive Dossier · IIT Guwahati CSE" : "IIT Guwahati · B.Tech. CSE (2025–2029)"}</span>
               </div>
 
-              <h1 className="font-serif-display text-3xl sm:text-4xl lg:text-[2.65rem] leading-[1.12]">
-                {profile.headline}
-              </h1>
-
-              <p className="text-sm sm:text-base leading-relaxed max-w-2xl" style={{ color: "var(--folio-muted)" }}>
-                {profile.bio}
-              </p>
-            </div>
-
-            <div
-              className="shrink-0 w-24 h-24 sm:w-28 sm:h-28 rounded-2xl border flex flex-col items-center justify-center p-3 text-center"
-              style={{ backgroundColor: "var(--folio-surface-alt)", borderColor: "var(--folio-border)" }}
-            >
               <div
-                className="w-12 h-12 rounded-full flex items-center justify-center text-lg font-serif-display font-semibold mb-1"
-                style={{ backgroundColor: "var(--folio-accent)", color: "#FFFFFF" }}
+                className="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-mono-code"
+                style={{ backgroundColor: "var(--folio-surface-alt)", borderColor: "var(--folio-border)" }}
               >
-                {profile.monogram}
+                <span className="font-semibold" style={{ color: "var(--folio-accent)" }}>{profile.monogram}</span>
+                <span style={{ color: "var(--folio-muted)" }}>·</span>
+                <span>CPI {academics.currentCpi}</span>
               </div>
-              <span className="text-xs font-mono-code" style={{ color: "var(--folio-muted)" }}>
-                CPI {academics.currentCpi}
-              </span>
             </div>
+
+            <h1 className="font-serif-display text-3xl sm:text-4xl lg:text-[2.75rem] leading-[1.12] max-w-3xl">
+              {profile.headline}
+            </h1>
+
+            <p className="text-sm sm:text-base leading-relaxed max-w-2xl" style={{ color: "var(--folio-muted)" }}>
+              {profile.bio}
+            </p>
           </div>
 
           <div
@@ -234,7 +228,7 @@ export function HomeBentoClient({ cf, gh, chess, blogs }: HomeBentoClientProps) 
       </div>
 
       {/* Row 2: Featured Projects + Live CF/GitHub Telemetry + IITG Transcript Matrix */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Projects & Telemetry */}
         <section className="folio-card folio-card-interactive rounded-2xl p-6 flex flex-col justify-between gap-4">
           <div className="space-y-3">
@@ -465,7 +459,7 @@ export function HomeBentoClient({ cf, gh, chess, blogs }: HomeBentoClientProps) 
       </div>
 
       {/* Row 3: Latest Writing + GitHub & Responsibility Footer Strip */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <section className="folio-card rounded-2xl p-6 lg:col-span-8 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="font-serif-display text-2xl">Recent Blogs &amp; Opinions</h2>

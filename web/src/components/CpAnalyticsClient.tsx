@@ -52,9 +52,7 @@ function formatShortDate(unixSeconds: number): string {
 export function CpAnalyticsClient({ initialCf, initialLeetCode }: CpAnalyticsClientProps) {
   const [cf, setCf] = useState<FullCodeforcesAnalytics>(initialCf);
   const [lc, setLc] = useState<LeetCodeStats>(initialLeetCode);
-  const [lcInput, setLcInput] = useState(initialLeetCode.username || "");
   const [refreshing, setRefreshing] = useState(false);
-  const [lcLoading, setLcLoading] = useState(false);
 
   const [hoveredContestIdx, setHoveredContestIdx] = useState<number | null>(null);
   const [hoveredDay, setHoveredDay] = useState<{ date: string; count: number } | null>(null);
@@ -65,8 +63,7 @@ export function CpAnalyticsClient({ initialCf, initialLeetCode }: CpAnalyticsCli
   const refreshLive = async () => {
     setRefreshing(true);
     try {
-      const qs = lcInput.trim() ? `?leetcode=${encodeURIComponent(lcInput.trim())}` : "";
-      const res = await fetch(`/api/cp${qs}`, { cache: "no-store" });
+      const res = await fetch("/api/cp", { cache: "no-store" });
       if (res.ok) {
         const json = await res.json();
         if (json.cf) setCf(json.cf);
@@ -74,23 +71,6 @@ export function CpAnalyticsClient({ initialCf, initialLeetCode }: CpAnalyticsCli
       }
     } finally {
       setRefreshing(false);
-    }
-  };
-
-  const fetchLeetCodeUser = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!lcInput.trim()) return;
-    setLcLoading(true);
-    try {
-      const res = await fetch(`/api/cp?leetcode=${encodeURIComponent(lcInput.trim())}`, {
-        cache: "no-store",
-      });
-      if (res.ok) {
-        const json = await res.json();
-        if (json.leetcode) setLc(json.leetcode);
-      }
-    } finally {
-      setLcLoading(false);
     }
   };
 
@@ -709,41 +689,28 @@ export function CpAnalyticsClient({ initialCf, initialLeetCode }: CpAnalyticsCli
       </section>
 
       {/* LeetCode Profile & Difficulty Analytics */}
-      <section className="folio-card rounded-2xl p-6 space-y-5" aria-labelledby="leetcode-heading">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+      <section className="folio-card rounded-2xl p-6 sm:p-7 space-y-5" aria-labelledby="leetcode-heading">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 text-xs font-mono-code uppercase" style={{ color: "var(--folio-navy)" }}>
               <Code2 className="w-4 h-4" aria-hidden="true" />
               <span>LeetCode Profile &amp; Difficulty Analytics</span>
             </div>
             <h2 id="leetcode-heading" className="font-serif-display text-2xl sm:text-3xl">
-              {lc.status === "loaded" ? `LeetCode (@${lc.username})` : "Connect LeetCode Account"}
+              LeetCode (@{lc.username || cpConfig.leetcodeHandle})
             </h2>
           </div>
 
-          <form onSubmit={fetchLeetCodeUser} className="flex flex-wrap items-center gap-2">
-            <input
-              type="text"
-              value={lcInput}
-              onChange={(e) => setLcInput(e.target.value)}
-              placeholder="Enter LeetCode username..."
-              aria-label="LeetCode username"
-              className="px-3 py-1.5 rounded-lg border text-xs font-mono-code"
-              style={{
-                borderColor: "var(--folio-border)",
-                backgroundColor: "var(--folio-bg)",
-                color: "var(--folio-text)",
-              }}
-            />
-            <button
-              type="submit"
-              disabled={lcLoading}
-              className="px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer disabled:opacity-60"
-              style={{ backgroundColor: "var(--folio-navy)", color: "#FFFFFF" }}
-            >
-              {lcLoading ? "Fetching..." : "Load Live LeetCode"}
-            </button>
-          </form>
+          <a
+            href={lc.profileUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-medium transition-colors hover:border-[var(--folio-navy)]"
+            style={{ borderColor: "var(--folio-border)", backgroundColor: "var(--folio-surface-alt)" }}
+          >
+            <span>Open LeetCode Profile</span>
+            <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+          </a>
         </div>
 
         {lc.status === "loaded" ? (
